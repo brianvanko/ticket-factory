@@ -1,0 +1,42 @@
+# Which repo owns which service, how to check it, and who calls whom.
+# Kept by hand. Paths are relative to this workspace folder.
+
+repos:
+  api:
+    path: ../../.factory/fixtures/api
+    service: api
+    consumes: []
+    commands:
+      install: pnpm install --frozen-lockfile
+      l0: pnpm typecheck && pnpm lint
+      l1: pnpm test
+      testFiles: pnpm test --
+    stack:
+      dockerfile: stack/dockerfiles/api.Dockerfile
+      imageEnv: API_IMAGE
+      l3: { profile: api, journeys: l3-api }
+    contract:
+      provides:
+        generate: pnpm openapi
+        spec: openapi.json
+
+  web:
+    path: ../../.factory/fixtures/web
+    service: web
+    consumes: [api]
+    commands:
+      install: pnpm install --frozen-lockfile
+      l0: pnpm typecheck && pnpm lint
+      l1: pnpm test
+      testFiles: pnpm test --
+    stack:
+      dockerfile: stack/dockerfiles/web.Dockerfile
+      imageEnv: WEB_IMAGE
+      # The API is mocked from its OpenAPI spec.
+      l3: { profile: webmock, journeys: l3-web, specEnv: API_SPEC }
+    contract:
+      consumes:
+        from: api
+        generate: pnpm gen:api-types
+        output: src/api-types.ts
+        specEnv: API_SPEC

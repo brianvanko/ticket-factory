@@ -1,0 +1,57 @@
+# Integration stack for the verification plane. Boots from empty every time.
+#
+# The network is internal: services under test have no route out. Journeys run
+# from a container on the same network, and nothing is published to the host.
+#
+# This is the engine's base file: the internal network, the journey runner, and a mock API built from a spec
+# (profile `webmock`). Each workspace adds its own services in <workspace>/stack/compose.yaml, which the plane merges
+# over this file. Relative paths in a workspace file must use ${FACTORY_WORKSPACE_DIR}, because Compose resolves
+# relative paths against this file's folder. A workspace's journey service environment adds TARGET_<service> and
+# PROBE_<SERVICE> entries.
+#
+# Images are built by the plane and passed in as <imageEnv> variables from the service map.
+
+services:
+  mock-api:
+    image: node:22-alpine
+    profiles: [webmock]
+    command: ["node", "/mock/mock-api.mjs", "/mock/openapi.json"]
+    volumes:
+      - "./mocks/mock-api.mjs:/mock/mock-api.mjs:ro"
+      - "${API_SPEC:-./mocks/mock-api.mjs}:/mock/openapi.json:ro"
+    networks:
+      stack:
+        aliases: [api]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  # Runs journey files against the stack. Sealed cases are mounted here and nowhere else.
+  # The image carries Playwright and a headless Chromium for browser steps.
+  journey:
+    image: ${JOURNEY_IMAGE:-factory-journey:0.2.0}
+    profiles: [journey]
+    command: ["node", "/runner/journey.mjs", "/cases"]
+    environment:
+      # "1" adds a screenshot to each failed browser journey. The plane leaves it off for sealed cases.
+      SCREENSHOTS: ${JOURNEY_SCREENSHOTS:-}
+      # "1" also records a video and a Playwright trace of each browser journey into /captures.
+      CAPTURES: ${JOURNEY_CAPTURES:-}
+      # Probe steps read the SQL from this file and connect with a read-only role. A stack that has a database
+      # adds `PROBE_<SERVICE>: postgres://...` here, with a role that can only SELECT. Synthetic values only.
+      PROBES_FILE: /probes.json
+    shm_size: 256m
+    tmpfs: [/tmp]
+    mem_limit: 768m
+    volumes:
+      - "../verification/runner/journey.mjs:/runner/journey.mjs:ro"
+      - "${CASES_DIR:-./}:/cases:ro"
+      - "${PROBES_FILE_HOST:-/dev/null}:/probes.json:ro"
+      - "${CAPTURE_DIR:-/tmp}:/captures"
+    networks: [stack]
+
+networks:
+  stack:
+    internal: true

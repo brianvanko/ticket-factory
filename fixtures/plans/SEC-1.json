@@ -1,0 +1,17 @@
+{
+  "ticket": "SEC-1",
+  "kind": "chore",
+  "summary": "pytest is pinned to a version with a known vulnerability.",
+  "rootCause": "requirements.txt pins pytest==8.3.4.",
+  "repos": [
+    {
+      "name": "pylib",
+      "task": "Raise pytest in requirements.txt to the smallest version that fixes the advisory. Change no other file.",
+      "criteria": [
+        "requirements.txt no longer pins pytest==8.3.4"
+      ]
+    }
+  ],
+  "targetLevel": "L1",
+  "doneMeans": "pytest is raised in requirements.txt and the unit tests still pass."
+}

@@ -1,0 +1,88 @@
+# Example catalogue of MCP servers. Copy it to <workspace>/mcp/servers.yaml and edit; the engine never reads THIS file.
+#
+# Every entry here is `status: proposed`: a proposed server is never contacted. Nothing below knows a real vendor. The addresses end in
+# .invalid and the tool names are placeholders: check the vendor's CURRENT documentation for the real server address, the auth it
+# expects and the exact names of its read-only tools, then put those in. Only a person changes a status to `approved`.
+#
+# Rules the file enforces (factory mcp list shows what did not validate):
+#   - http servers: https only, no user name or port in the url, the host must be listed in allowedHosts, no redirects are followed;
+#   - stdio servers: `command` is an absolute path to a pinned program, never a shell string; `args` is a list;
+#   - `tools` is an allowlist; every tool must say `readOnly: true`; a tool the server marks as destructive is refused anyway;
+#   - `tokenSecret` names a secret `factory secrets` knows (LOGROCKET_TOKEN, GROUNDCOVER_TOKEN, ATLASSIAN_MCP_TOKEN, FIGMA_TOKEN ...);
+#   - emails and credentials are ALWAYS removed from a result, whatever `scrub` lists; `scrub` adds more (ips, phones, urlQuery);
+#   - `roles` may be investigator and coder. The reviewer never receives MCP data;
+#   - a server is only used for a ticket carrying one of its `usedFor` labels or kinds.
+
+servers:
+  # Figma. The factory already reads Figma frames through its own REST adapter (src/design/figma.ts, FIGMA_TOKEN), which covers
+  # "a UI ticket links a frame". An MCP server for Figma is optional and would add richer design context (components, variables).
+  # Personal data: design files can hold names and sample customer text. Scrub: emails (always), urlQuery.
+  - name: figma-design-context
+    purpose: Richer design context (components, variables, layout) for UI tickets that link a Figma frame.
+    status: proposed
+    transport: http
+    url: https://figma-mcp.example.invalid/mcp
+    allowedHosts: [figma-mcp.example.invalid]
+    tokenSecret: FIGMA_TOKEN
+    tools:
+      - { name: TOOL_NAME_FROM_VENDOR_DOCS, readOnly: true }
+    scrub: [urlQuery]
+    maxCallsPerTicket: 3
+    maxResultKb: 24
+    timeoutSeconds: 20
+    usedFor: { labels: [ui], hosts: [www.figma.com] }
+    roles: [investigator, coder]
+
+  # Atlassian (Jira). The tracker adapter (src/intake/jira.ts) already reads the story, comments and links. An MCP server would only be
+  # for extra reads (linked issues, sprint context, a child ticket's text).
+  # Personal data: names and emails of reporters and assignees, comment text. Scrub: emails (always), urlQuery.
+  - name: jira-context
+    purpose: Read linked issues and context around a story (read only).
+    status: proposed
+    transport: http
+    url: https://jira-mcp.example.invalid/mcp
+    allowedHosts: [jira-mcp.example.invalid]
+    tokenSecret: ATLASSIAN_MCP_TOKEN
+    tools:
+      - { name: TOOL_NAME_FROM_VENDOR_DOCS, readOnly: true }
+    scrub: [urlQuery]
+    usedFor: { labels: [jira-context] }
+    roles: [investigator]
+
+  # Session replay (the kind of tool that records what a user did in the browser). For a bug ticket that links one recorded session:
+  # the error, the steps before it, the page and the browser. NOT the replay itself.
+  # Personal data: user names and emails, IP addresses, page text and form values, request bodies, URLs with ids or tokens in them.
+  # Scrub: emails (always), ips, phones, urlQuery, and ask the vendor how to switch off form-value capture before this is approved.
+  - name: session-replay
+    purpose: Read the error and the steps before it from one linked user session, for a bug ticket.
+    status: proposed
+    transport: http
+    url: https://session-replay.example.invalid/mcp
+    allowedHosts: [session-replay.example.invalid]
+    tokenSecret: LOGROCKET_TOKEN
+    tools:
+      - { name: TOOL_NAME_FROM_VENDOR_DOCS, readOnly: true }
+    scrub: [ips, phones, urlQuery]
+    maxCallsPerTicket: 2
+    maxResultKb: 16
+    usedFor: { labels: [session-link], hosts: [app.session-replay.example.invalid], tool: TOOL_NAME_FROM_VENDOR_DOCS }
+    roles: [investigator]
+
+  # Observability (logs, traces, metrics). For a bug or incident ticket that links a trace id or an alert: the failing request, the error
+  # and the timings.
+  # Personal data: request and response bodies, headers (authorization, cookies), user ids, emails and IPs in log lines, query strings.
+  # Scrub: emails (always), ips, phones, urlQuery, and ask for a query scope that excludes bodies and headers.
+  - name: observability
+    purpose: Read one trace or alert (the failing request, the error and timings) for a bug or incident ticket.
+    status: proposed
+    transport: http
+    url: https://observability.example.invalid/mcp
+    allowedHosts: [observability.example.invalid]
+    tokenSecret: GROUNDCOVER_TOKEN
+    tools:
+      - { name: TOOL_NAME_FROM_VENDOR_DOCS, readOnly: true }
+    scrub: [ips, phones, urlQuery]
+    maxCallsPerTicket: 3
+    maxResultKb: 24
+    usedFor: { labels: [trace-link] }
+    roles: [investigator]

@@ -1,0 +1,4 @@
+{
+  "name": "Order detail honours the contract: total is totalCents",
+  "steps": [{ "target": "api", "path": "/orders/1", "expect": { "status": 200, "json": { "totalCents": 12999, "customer": "Ada Lovelace" } } }]
+}

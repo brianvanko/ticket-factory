@@ -1,0 +1,126 @@
+# TEMPLATE. Not run anywhere yet. Copy to .github/workflows/verify.yml in the
+# factory repo when you switch `adapters.codehost` to github.
+#
+# This is the verification plane on GitHub Actions. The orchestrator dispatches
+# it with the plan and the exact commits to verify. It runs the same entry
+# point the local plane uses (`factory verify --request ...`), so the evidence
+# levels mean the same thing in both places. The request carries the ticket's kind, bump
+# scope, design mapping and criteria claims; the plan goes through the same proof floor
+# `factory run` applies, so a plan that asks for less than the ticket needs is raised.
+#
+# Before enabling, replace every YOUR_ORG / YOUR_* placeholder and create:
+#   - a GitHub Environment `factory-test` holding test-only credentials
+#   - a private repo for sealed cases that only this workflow can read
+#   - a service map for CI whose `path` entries point at ./repos/<name>
+
+name: factory-verify
+
+on:
+  workflow_dispatch:
+    inputs:
+      ticket:
+        description: Ticket id, for example BUG-1
+        required: true
+      request:
+        description: The whole verification request as JSON (ticket, round, plan, repos with base and head commits, ticketKind, bump, design, criteria)
+        required: true
+
+# Agent-written code runs in this job. It gets read access to code and nothing else.
+permissions:
+  contents: read
+
+concurrency:
+  group: factory-verify-${{ fromJSON(inputs.request).ticket }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    # Ephemeral runners only: GitHub-hosted, or self-hosted with --ephemeral.
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: factory-test
+    steps:
+      - name: Check out the factory
+        uses: actions/checkout@v4
+
+      - name: Check out the service repos
+        # Full history so both the base and the head commit are present.
+        run: |
+          mkdir -p repos
+          for name in api web; do
+            git clone "https://x-access-token:${{ secrets.YOUR_READ_TOKEN }}@github.com/YOUR_ORG/${name}.git" "repos/${name}"
+          done
+
+      - name: Check out sealed cases
+        # Kept outside the factory repo so no sandbox can ever contain them.
+        uses: actions/checkout@v4
+        with:
+          repository: YOUR_ORG/YOUR_SEALED_CASES_REPO
+          token: ${{ secrets.YOUR_SEALED_TOKEN }}
+          path: sealed-cases
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.11.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - name: Verify
+        id: verify
+        env:
+          # The workspace holds the service map, profiles, journeys, stack additions and (privately) the sealed cases.
+          FACTORY_WORKSPACE: ${{ github.workspace }}/workspace
+          FACTORY_STATE_DIR: ${{ runner.temp }}/factory
+          # Where the plane reads the sealed cases. Without this it would look in workspace/sealed/cases, which is empty here,
+          # and report the sealed cases as "did not run".
+          FACTORY_SEALED_DIR: ${{ github.workspace }}/sealed-cases
+          REQUEST_JSON: ${{ inputs.request }}
+        run: |
+          printf '%s' "$REQUEST_JSON" > "$RUNNER_TEMP/request.json"
+          # Exit 0: pass. Exit 2: flagged (draft PR with warnings). Exit 1: fail.
+          set +e
+          pnpm factory verify --request "$RUNNER_TEMP/request.json" --out "$RUNNER_TEMP/evidence" --no-cache
+          echo "code=$?" >> "$GITHUB_OUTPUT"
+
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evidence-${{ fromJSON(inputs.request).ticket }}
+          # Logs can hold output from agent-written code. They hold no sealed case content.
+          path: ${{ runner.temp }}/evidence
+          retention-days: 30
+
+      - name: Report the gate
+        if: always()
+        env:
+          CODE: ${{ steps.verify.outputs.code }}
+          REQUEST_JSON: ${{ inputs.request }}
+        run: |
+          # A green job must mean a real gate result: the verify step ran, exited 0, and left an evidence manifest for this
+          # ticket whose gate says pass. A crash, a rejected request, a missing manifest or a manifest that disagrees with
+          # the exit code is red, whatever else happened in the job.
+          manifest="$RUNNER_TEMP/evidence/evidence.json"
+          want_ticket="$(printf '%s' "$REQUEST_JSON" | jq -r '.ticket')"
+          if [ ! -s "$manifest" ]; then echo "Gate: no evidence manifest (the verification did not complete)"; exit 1; fi
+          gate="$(jq -r '.gate // empty' "$manifest")"
+          ticket="$(jq -r '.ticket // empty' "$manifest")"
+          if [ "$ticket" != "$want_ticket" ]; then echo "Gate: the manifest is for '$ticket', not '$want_ticket'"; exit 1; fi
+          case "$CODE:$gate" in
+            0:pass) echo "Gate: pass" ;;
+            # Flagged is not a pass: the proof is incomplete or suspicious. If this job is ever a required check,
+            # it must be red, so a flagged change can never look mergeable.
+            2:flagged) echo "Gate: flagged"; exit 1 ;;
+            1:fail) echo "Gate: fail"; exit 1 ;;
+            *) echo "Gate: exit code '$CODE' and manifest gate '$gate' do not agree"; exit 1 ;;
+          esac
+
+# The first verification builds the journey image (Node, Playwright, headless
+# Chromium) on the runner; cache it in a registry if that minute matters.
+#
+# Branch protection on each service repo must then require, on the PR's head
+# commit: this check, plus a human review with "dismiss stale approvals on new
+# commits" turned on. Those are the two keys.

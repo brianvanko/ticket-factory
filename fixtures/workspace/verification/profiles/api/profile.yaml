@@ -1,0 +1,18 @@
+# Fixture service used by the selftest. Describes how the plane drives the orders stack.
+repo: api
+launch:
+  command: docker compose -f stack/compose.yaml --profile api up -d
+ready:
+  command: node -e "fetch('http://api:3001/health').then(r=>process.exit(r.ok?0:1))"
+doctor: node -e "fetch('http://api:3001/health').then(r=>process.exit(r.ok?0:1))"
+teardown: docker compose -f stack/compose.yaml --profile api down -v
+env:
+  DATABASE_URL: postgres://postgres:factory-test@db:5432/orders
+isolation:
+  parallelSafe: true
+  notes: Each run has its own compose project and a tmpfs database.
+probes:
+  order-1-total:
+    description: What order 1 is worth in the database, in cents, before the API formats it.
+    service: db
+    sql: select sum(quantity * unit_price_cents)::int from order_items where order_id = 1

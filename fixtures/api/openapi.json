@@ -1,0 +1,150 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/orders": {
+      "get": {
+        "operationId": "OrdersController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OrderSummaryDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "orders"
+        ]
+      }
+    },
+    "/orders/{id}": {
+      "get": {
+        "operationId": "OrdersController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such order"
+          }
+        },
+        "tags": [
+          "orders"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "Orders API",
+    "description": "",
+    "version": "1.0",
+    "contact": {}
+  },
+  "tags": [],
+  "servers": [],
+  "components": {
+    "schemas": {
+      "OrderSummaryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number",
+            "example": 1
+          },
+          "customer": {
+            "type": "string",
+            "example": "Ada Lovelace"
+          },
+          "totalCents": {
+            "type": "number",
+            "example": 12999,
+            "description": "Order total in integer cents, after discount"
+          }
+        },
+        "required": [
+          "id",
+          "customer",
+          "totalCents"
+        ]
+      },
+      "OrderItemDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Keyboard"
+          },
+          "quantity": {
+            "type": "number",
+            "example": 1
+          },
+          "unitPriceCents": {
+            "type": "number",
+            "example": 12999,
+            "description": "Unit price in integer cents"
+          }
+        },
+        "required": [
+          "name",
+          "quantity",
+          "unitPriceCents"
+        ]
+      },
+      "OrderDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number",
+            "example": 1
+          },
+          "customer": {
+            "type": "string",
+            "example": "Ada Lovelace"
+          },
+          "totalCents": {
+            "type": "number",
+            "example": 12999,
+            "description": "Order total in integer cents, after discount"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderItemDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "customer",
+          "totalCents",
+          "items"
+        ]
+      }
+    }
+  }
+}

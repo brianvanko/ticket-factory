@@ -1,0 +1,74 @@
+# The demo workspace's stack: a tiny orders api (Postgres-backed) and web app, used by the selftest and `factory run BUG-1`.
+# Merged over the engine's base stack (network, journey runner, mock API).
+
+x-db-env: &db-env
+  DATABASE_URL: postgres://postgres:factory-test@db:5432/orders
+
+services:
+  db:
+    image: postgres:16-alpine
+    profiles: [api, full]
+    environment:
+      POSTGRES_PASSWORD: factory-test
+      POSTGRES_DB: orders
+    tmpfs: [/var/lib/postgresql/data]
+    volumes: ["${FACTORY_WORKSPACE_DIR}/stack/seed/probe-role-orders.sql:/docker-entrypoint-initdb.d/01-probe-role.sql:ro"]
+    networks: [stack]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d orders"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  migrate:
+    image: ${API_IMAGE:-factory-stack-api:missing}
+    profiles: [api, full]
+    command: ["node", "dist/migrate.js"]
+    environment: *db-env
+    networks: [stack]
+    depends_on:
+      db: { condition: service_healthy }
+
+  seed:
+    image: postgres:16-alpine
+    profiles: [api, full]
+    command: ["psql", "-v", "ON_ERROR_STOP=1", "-h", "db", "-U", "postgres", "-d", "orders", "-f", "/seed/seed.sql"]
+    environment:
+      PGPASSWORD: factory-test
+    volumes: ["${FACTORY_WORKSPACE_DIR}/stack/seed:/seed:ro"]
+    networks: [stack]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  api:
+    image: ${API_IMAGE:-factory-stack-api:missing}
+    profiles: [api, full]
+    environment:
+      <<: *db-env
+      PORT: "3001"
+    networks: [stack]
+    depends_on:
+      seed: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 3s
+      timeout: 5s
+      retries: 40
+
+  web:
+    image: ${WEB_IMAGE:-factory-stack-web:missing}
+    profiles: [webmock, full]
+    environment:
+      API_URL: http://api:3001
+    networks: [stack]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 3s
+      timeout: 5s
+      retries: 40
+
+  journey:
+    environment:
+      TARGET_api: http://api:3001
+      TARGET_web: http://web:3000
+      PROBE_DB: postgres://probe_ro:probe-ro-test@db:5432/orders

@@ -1,0 +1,11 @@
+{
+  "id": "SEC-1",
+  "kind": "chore",
+  "title": "Bump pytest in pylib: 1 known vulnerability",
+  "description": "A scan of pylib's default branch found a known vulnerability in the dependency pytest. Raise it to the smallest version that fixes it. Change only the dependency files.",
+  "labels": [
+    "factory",
+    "security-bump",
+    "advisory:PYSEC-SELFTEST-1"
+  ]
+}

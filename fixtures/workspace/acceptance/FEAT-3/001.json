@@ -1,0 +1,4 @@
+{
+  "name": "Written by the owner: the order page also shows a loyalty-points line (the fix does not add one)",
+  "steps": [{ "target": "web", "path": "/orders/1", "expect": { "status": 200, "bodyContains": ["Loyalty points"] } }]
+}

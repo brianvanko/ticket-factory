@@ -1,0 +1,17 @@
+{
+  "ticket": "RS-2",
+  "kind": "feature",
+  "summary": "Discounts round down to whole cents.",
+  "rootCause": "Not a bug: a behaviour the owner wants, checked by the owner's hidden test.",
+  "repos": [
+    {
+      "name": "rustlib",
+      "task": "Take the percentage off the price in whole cents, rounded down.",
+      "criteria": [
+        "apply(999, 33) is 669"
+      ]
+    }
+  ],
+  "targetLevel": "L1",
+  "doneMeans": "apply(999, 33) is 669."
+}

@@ -1,0 +1,18 @@
+{
+  "ticket": "RS-1",
+  "kind": "bug",
+  "summary": "apply subtracts the percentage as if it were cents.",
+  "rootCause": "src/lib.rs returns cents - percent instead of cents * (100 - percent) / 100.",
+  "repos": [
+    {
+      "name": "rustlib",
+      "task": "Make apply take the percentage off the price, in whole cents, rounded down. Add a test for a 10 percent discount in tests/discount.rs.",
+      "criteria": [
+        "apply(12999, 10) returns 11699",
+        "apply(12999, 0) still returns 12999"
+      ]
+    }
+  ],
+  "targetLevel": "L1",
+  "doneMeans": "apply(12999, 10) returns 11699 and the tests pass."
+}

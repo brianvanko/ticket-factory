@@ -1,0 +1,9 @@
+{
+  "id": "RS-1",
+  "kind": "bug",
+  "title": "A 10% discount takes 10 cents off, not 10 percent",
+  "description": "rustlib::apply(12999, 10) returns 12989. It should return 11699: ten percent off $129.99 is $116.99, in whole cents, rounded down.",
+  "labels": [
+    "factory"
+  ]
+}

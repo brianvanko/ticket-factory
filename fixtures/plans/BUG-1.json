@@ -1,0 +1,59 @@
+{
+  "ticket": "BUG-1",
+  "kind": "bug",
+  "summary": "The order page shows the total divided by 100 because orders-api sends dollars in an undocumented `total` field while its contract says `totalCents`.",
+  "rootCause": "orders-api's detail mapper returns `total` in dollars instead of the contract's `totalCents`. orders-web's order page reads that legacy `total` field and formats it as cents.",
+  "repos": [
+    {
+      "name": "api",
+      "task": "Make GET /orders/:id return `totalCents` (integer cents, after discount) as openapi.json already declares, and stop sending `total`. Add a unit test for the detail mapper.",
+      "criteria": [
+        "GET /orders/1 returns totalCents 12999",
+        "openapi.json is unchanged"
+      ]
+    },
+    {
+      "name": "web",
+      "dependsOn": [
+        "api"
+      ],
+      "task": "Read `totalCents` from the generated OrderDto type on the order page instead of the hand-written `total` field. Update the unit test.",
+      "criteria": [
+        "The order page shows \"Total $129.99\" for order 1"
+      ]
+    }
+  ],
+  "repro": {
+    "name": "Order 1 shows its real total to a user",
+    "steps": [
+      {
+        "target": "web",
+        "open": "/",
+        "expect": {
+          "status": 200,
+          "visible": [
+            "Ada Lovelace"
+          ]
+        }
+      },
+      {
+        "target": "web",
+        "click": {
+          "role": "link",
+          "name": "Ada Lovelace"
+        },
+        "expect": {
+          "urlPath": "/orders/1",
+          "visible": [
+            "Total $129.99"
+          ],
+          "notVisible": [
+            "NaN"
+          ]
+        }
+      }
+    ]
+  },
+  "targetLevel": "L4",
+  "doneMeans": "The order page for order 1 shows \"Total $129.99\" on the full stack, and the API's detail response matches its contract."
+}

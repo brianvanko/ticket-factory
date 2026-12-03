@@ -1,0 +1,36 @@
+# systemd unit for `factory serve` on a Linux machine (a cloud VM). Copy to /etc/systemd/system/factory.service, edit the
+# three marked lines, then: sudo systemctl daemon-reload && sudo systemctl enable --now factory
+#
+# Credentials are not in this file. They come from the machine's own AWS role through Parameter Store
+# (FACTORY_SECRETS_SSM_PATH) or from files in a folder only this user can read (FACTORY_SECRETS_DIR).
+[Unit]
+Description=factory service (one workspace)
+After=network-online.target docker.service
+Wants=network-online.target
+Requires=docker.service
+
+[Service]
+Type=simple
+# EDIT 1: a normal user that is in the docker group and owns the folders below. Not root.
+User=factory
+WorkingDirectory=/opt/factory/engine
+Environment=FACTORY_WORKSPACE=/opt/factory/workspace
+Environment=FACTORY_HOME=/var/lib/factory
+# EDIT 2: where the credentials are. Use one of these two lines.
+Environment=FACTORY_SECRETS_SSM_PATH=/factory/prod
+Environment=AWS_REGION=us-east-1
+#Environment=FACTORY_SECRETS_DIR=/etc/factory/secrets
+# EDIT 3: the folder that holds Node 24 (the SQLite module is built for it).
+Environment=PATH=/usr/local/node24/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=/usr/local/node24/bin/node /opt/factory/engine/node_modules/tsx/dist/cli.mjs /opt/factory/engine/src/cli.ts serve
+Restart=always
+RestartSec=10
+# `factory serve` finishes its current job on SIGTERM; give it time.
+TimeoutStopSec=300
+# The factory starts Docker containers; the rest of the machine is not its to change.
+NoNewPrivileges=true
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

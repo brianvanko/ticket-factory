@@ -1,0 +1,56 @@
+{
+  "name": "Browse orders end to end",
+  "steps": [
+    {
+      "target": "web",
+      "path": "/",
+      "expect": {
+        "status": 200,
+        "bodyContains": [
+          "Ada Lovelace",
+          "$129.99",
+          "Grace Hopper"
+        ]
+      }
+    },
+    {
+      "target": "web",
+      "path": "/orders/1",
+      "expect": {
+        "status": 200,
+        "bodyContains": [
+          "Order 1",
+          "Ada Lovelace",
+          "1 x Keyboard at $99.99"
+        ]
+      }
+    },
+    {
+      "target": "web",
+      "path": "/orders/999",
+      "expect": {
+        "status": 404
+      }
+    },
+    {
+      "target": "api",
+      "path": "/orders",
+      "expect": {
+        "status": 200,
+        "json": {
+          "1.customer": "Grace Hopper"
+        }
+      }
+    },
+    {
+      "probe": "order-1-total",
+      "expect": {
+        "rows": [
+          [
+            12999
+          ]
+        ]
+      }
+    }
+  ]
+}

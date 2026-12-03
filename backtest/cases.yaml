@@ -1,0 +1,12 @@
+# Closed bugs to replay. For each repo: the commit just before the human fix
+# (`base`) and the commit that holds it (`fix`). Refs are resolved in the repo
+# the service map points at. The agents only ever see history up to `base`.
+#
+# Add 10 to 20 real bugs that touched both repos before judging the factory.
+
+cases:
+  - id: BUG-1
+    ticket: fixtures/tickets/BUG-1.json
+    repos:
+      api: { base: main, fix: variant/human-fix }
+      web: { base: main, fix: variant/human-fix }

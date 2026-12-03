@@ -1,0 +1,25 @@
+{
+  "name": "A discounted order shows the discounted total to a user in a browser",
+  "steps": [
+    {
+      "target": "web",
+      "open": "/"
+    },
+    {
+      "target": "web",
+      "click": {
+        "role": "link",
+        "name": "Grace Hopper"
+      },
+      "expect": {
+        "urlPath": "/orders/2",
+        "visible": [
+          "Total $45.00"
+        ],
+        "notVisible": [
+          "NaN"
+        ]
+      }
+    }
+  ]
+}

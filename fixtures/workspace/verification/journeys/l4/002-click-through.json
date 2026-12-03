@@ -1,0 +1,30 @@
+{
+  "name": "Click from the orders list into an order, in a browser",
+  "steps": [
+    {
+      "target": "web",
+      "open": "/",
+      "expect": {
+        "status": 200,
+        "visible": [
+          "Orders",
+          "Grace Hopper"
+        ]
+      }
+    },
+    {
+      "target": "web",
+      "click": {
+        "role": "link",
+        "name": "Ada Lovelace"
+      },
+      "expect": {
+        "urlPath": "/orders/1",
+        "visible": [
+          "Order 1",
+          "1 x Keyboard at $99.99"
+        ]
+      }
+    }
+  ]
+}

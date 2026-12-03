@@ -1,0 +1,4 @@
+{
+  "name": "A customer sees the real order total on the order page",
+  "steps": [{ "target": "web", "path": "/orders/1", "expect": { "status": 200, "bodyContains": ["$129.99"] } }]
+}

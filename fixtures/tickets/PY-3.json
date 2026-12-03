@@ -1,0 +1,9 @@
+{
+  "id": "PY-3",
+  "kind": "feature",
+  "title": "A percentage discount comes off the price (a feature with no owner acceptance cases)",
+  "description": "apply_discount(12999, 10) should return 11699: ten percent off $129.99 is $116.99, in whole cents, rounded down.",
+  "labels": [
+    "factory"
+  ]
+}

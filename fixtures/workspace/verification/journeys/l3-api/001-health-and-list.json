@@ -1,0 +1,8 @@
+{
+  "name": "API is up and lists orders",
+  "steps": [
+    { "target": "api", "path": "/health", "expect": { "status": 200, "json": { "status": "ok" } } },
+    { "target": "api", "path": "/orders", "expect": { "status": 200, "json": { "0.customer": "Ada Lovelace", "0.totalCents": 12999 } } },
+    { "target": "api", "path": "/orders/999", "expect": { "status": 404 } }
+  ]
+}

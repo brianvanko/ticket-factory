@@ -1,0 +1,85 @@
+# Runs one ticket through the factory, started by hand from the Actions tab, on a machine the owner controls.
+#
+# WHAT IT IS FOR
+#   `factory run <KEY>` without a terminal. Someone with write access picks "Run workflow" and types a ticket key. The job runs
+#   on a self-hosted runner, the same Mac or Linux box that runs the factory today, so Docker, the toolchain images and the
+#   workspace folder are all already there. It opens draft PRs exactly as a run from a terminal does. Nothing merges and
+#   nothing deploys; the owner reviews every PR.
+#
+# WHAT IT IS NOT
+#   Not a hosted runner. A GitHub-hosted runner starts empty each time, and the factory's event log, queue and spend ledger
+#   live in the workspace folder, so a hosted run would forget everything between jobs. That needs a shared state layer first
+#   (docs/proposals/0003-scaling-hosting-and-fleets.md). Do not change `runs-on` to `ubuntu-latest`.
+#
+# WHAT IT NEEDS (the owner sets these in GitHub; the factory cannot read them back)
+#   A self-hosted runner registered with the label `factory`.
+#   An environment named `factory` (Settings, Environments). Put a required reviewer on it, so every run waits for a click.
+#   Variable FACTORY_WORKSPACE: the folder on the runner that holds the workspace (service map, state, sealed cases).
+#   Optional secrets, only if the runner cannot use the macOS keychain the factory reads when run from a terminal:
+#     ANTHROPIC_API_KEY (a key from a workspace with a spend limit), JIRA_EMAIL, JIRA_API_TOKEN, FACTORY_GITHUB_TOKEN.
+#   An empty secret is ignored: the factory falls back to the keychain for any name that is not set here.
+#
+# WHAT IT MUST NEVER GET
+#   No credential of any product the factory works on (a production database string, a Fly or cloud token). The factory's own
+#   agents run in containers that hold no credentials, so nothing here reaches them.
+#
+# HOW IT STAYS SAFE
+#   Only `workflow_dispatch`: nothing a stranger can open, comment on or label starts it. The ticket key is checked against a
+#   fixed pattern before anything else runs, and is passed in the environment, never pasted into a script. One run per ticket
+#   at a time. The job summary shows the ticket's status line and PR links, never agent output, which can hold customer data.
+name: factory-run
+
+on:
+  workflow_dispatch:
+    inputs:
+      ticket:
+        description: Ticket key to run, for example FAC-22
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: factory-run-${{ inputs.ticket }}
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: [self-hosted, factory]
+    environment: factory
+    timeout-minutes: 120
+    env:
+      TICKET: ${{ inputs.ticket }}
+    steps:
+      - name: Check the ticket key
+        run: |
+          printf '%s' "$TICKET" | grep -Eq '^[A-Za-z][A-Za-z0-9]*-[0-9]+$' || { echo "That is not a ticket key."; exit 1; }
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      # The pnpm version comes from "packageManager" in package.json; naming it here too makes the action refuse to run.
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: pnpm install --frozen-lockfile
+      - name: Run the ticket
+        env:
+          FACTORY_WORKSPACE: ${{ vars.FACTORY_WORKSPACE }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          JIRA_EMAIL: ${{ secrets.JIRA_EMAIL }}
+          JIRA_API_TOKEN: ${{ secrets.JIRA_API_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.FACTORY_GITHUB_TOKEN }}
+        run: pnpm factory run "$TICKET"
+      - name: Summary
+        if: always()
+        env:
+          FACTORY_WORKSPACE: ${{ vars.FACTORY_WORKSPACE }}
+        run: |
+          {
+            echo "### $TICKET"
+            echo '```'
+            pnpm --silent factory status | awk -v t="$TICKET:" 'index($0, t) == 1 { p = 1; print; next } /^[A-Za-z][A-Za-z0-9]*-[0-9]+:/ { p = 0 } p'
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

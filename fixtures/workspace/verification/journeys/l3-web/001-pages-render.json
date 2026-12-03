@@ -1,0 +1,8 @@
+{
+  "name": "Web pages render against a spec-conformant API",
+  "steps": [
+    { "target": "web", "path": "/health", "expect": { "status": 200 } },
+    { "target": "web", "path": "/", "expect": { "status": 200, "bodyContains": ["Orders", "Ada Lovelace"] } },
+    { "target": "web", "path": "/orders/1", "expect": { "status": 200, "bodyContains": ["Ada Lovelace", "Keyboard"] } }
+  ]
+}

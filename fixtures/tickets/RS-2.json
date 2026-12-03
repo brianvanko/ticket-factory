@@ -1,0 +1,9 @@
+{
+  "id": "RS-2",
+  "kind": "feature",
+  "title": "Discounts round down to whole cents (written as a feature for the acceptance-overlay scenarios)",
+  "description": "A percentage discount is taken off the price in whole cents and rounded down: rustlib::apply(999, 33) is 669.",
+  "labels": [
+    "factory"
+  ]
+}

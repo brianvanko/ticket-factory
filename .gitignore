@@ -1,0 +1,8 @@
+node_modules/
+.factory/
+dist/
+.next/
+*.log
+.env
+.env.*
+.claude/

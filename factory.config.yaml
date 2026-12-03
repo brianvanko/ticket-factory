@@ -1,0 +1,82 @@
+# Factory settings. Limits here are checked in code before any model call.
+
+# Outside systems. `file` and `local` are the stand-ins used by the fixtures.
+# `jira` reads JIRA_EMAIL and JIRA_API_TOKEN; `github` reads GITHUB_TOKEN and
+# needs a `github: owner/name` line per repo in the workspace's service-map.yaml.
+# This file holds the engine's defaults. A workspace may carry its own factory.config.yaml, which replaces it.
+adapters:
+  tracker: file # file | jira
+  codehost: local # local | github
+  jiraBaseUrl: https://YOUR-ORG.atlassian.net # the tracker stays `file` until a scratch project and token exist
+
+models:
+  investigator: claude-opus-5-5
+  coder: claude-sonnet-5-5
+  # Keep the reviewer on a different model from the coder.
+  reviewer: claude-opus-5-5
+
+budgets:
+  perTicketUsd: 5
+  dailyUsd: 50
+  maxConcurrentAgents: 2
+  # Charged to the ticket when a run dies without reporting what it cost.
+  unknownRunCostUsd: 1
+
+# USD per million tokens. Used only to estimate what a run has cost while it
+# is still going, so it can be stopped when the ticket's budget runs out. The
+# cost recorded for a finished run is the one Claude Code reports. A model not
+# listed here is estimated at the most expensive rate that is.
+# Checked 2026-11; cacheWrite is the 5-minute cache write rate (1.25x input).
+pricing:
+  claude-opus-5-5: { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 }
+  claude-sonnet-5-5: { input: 2, output: 10, cacheRead: 0.1, cacheWrite: 2.5 }
+
+agent:
+  image: factory-agent:0.2.0
+  # Sized for a laptop Docker VM. On the factory VM use about 4 CPUs and 8g.
+  cpus: 2
+  memory: 1500m
+  timeoutMinutes: 45
+  maxTurns: 80
+  # Lets the investigator and the coder look at the running app (a throwaway stack of the base commit, a `browse` command).
+  # Off unless a workspace turns it on. What an agent sees is never evidence. See the runbook, "Letting agents use a browser".
+  browser:
+    enabled: false
+    timeoutMinutes: 15
+    minDockerMemoryGb: 6
+
+patch:
+  maxBytes: 200000
+  maxFiles: 40
+  # Agents may never change how CI or verification runs.
+  protectedPaths:
+    - ".github/**"
+    - ".gitlab-ci.yml"
+    - ".circleci/**"
+    - "**/Jenkinsfile"
+    - "Dockerfile"
+    - "**/Dockerfile"
+    # Lint rules are part of the gate; an agent may not relax them.
+    - "**/eslint.config.*"
+    - "**/.eslintrc*"
+    # Deploy, secrets and schema: never changed autonomously (charter).
+    - "deploy/**"
+    - "fly.toml"
+    - "**/docker-compose*.yml"
+    - ".env*"
+    - "**/.env*"
+    - "**/migrations/**"
+    - "schema_*.sql"
+    # Test configuration is part of the gate.
+    - "pytest.ini"
+    - "**/conftest.py"
+
+verification:
+  # Toolchain image for repo checks. Built from docker/verify.
+  image: factory-verify:0.1.0
+  # Journey runner: Node plus Playwright and a headless Chromium (docker/journey).
+  journeyImage: factory-journey:0.2.0
+  stackBootTimeoutSeconds: 600
+  commandTimeoutMinutes: 15
+  # How many times a failed verification is fed back to the coders.
+  repairRounds: 1

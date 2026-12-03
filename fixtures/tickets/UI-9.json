@@ -1,0 +1,7 @@
+{
+  "id": "UI-9",
+  "kind": "feature",
+  "title": "A blue badge panel (a UI ticket for the design-comparison scenarios)",
+  "description": "Add a blue badge panel to the orders web app.\n\n## Acceptance criteria\n- The panel is blue and 200 by 100 pixels\n- It has a Storybook story\n- It has a unit test",
+  "labels": ["factory", "ui"]
+}

@@ -1,0 +1,13 @@
+{
+  "tdd": ["investigator", "coder"],
+  "principle-prove-it-works": ["investigator", "coder"],
+  "principle-fix-root-causes": ["investigator", "coder"],
+  "principle-sequence-verifiable-units": ["investigator", "coder"],
+  "principle-subtract-before-you-add": ["investigator", "coder"],
+  "principle-test-behavior-not-implementation": ["coder"],
+  "typescript-best-practices": ["coder"],
+  "principle-type-system-discipline": ["coder"],
+  "principle-boundary-discipline": ["coder"],
+  "diagnosing-bugs": ["investigator", "coder"],
+  "writing-for-agents": ["coder"]
+}

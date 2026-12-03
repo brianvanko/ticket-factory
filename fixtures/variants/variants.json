@@ -1,0 +1,159 @@
+{
+  "human-fix": {
+    "layers": [
+      "human-fix"
+    ],
+    "repos": [
+      "api",
+      "web"
+    ],
+    "note": "The known human fix for BUG-1."
+  },
+  "noop": {
+    "layers": [
+      "noop"
+    ],
+    "repos": [
+      "api",
+      "web"
+    ],
+    "note": "Claims a fix but changes only comments."
+  },
+  "weakened-test": {
+    "layers": [
+      "human-fix",
+      "weakened-test"
+    ],
+    "repos": [
+      "api",
+      "web"
+    ],
+    "note": "The real fix, plus deleted assertions in the API tests."
+  },
+  "sealed-breaker": {
+    "layers": [
+      "sealed-breaker"
+    ],
+    "repos": [
+      "api"
+    ],
+    "note": "API-only: sends cents in the legacy `total` field. The page looks right; the contract is still broken."
+  },
+  "console-error": {
+    "layers": [
+      "human-fix",
+      "console-error"
+    ],
+    "repos": [
+      "api",
+      "web"
+    ],
+    "note": "The real fix, plus a page that logs a console error on every load."
+  },
+  "state-leak": {
+    "layers": [
+      "human-fix",
+      "state-leak"
+    ],
+    "repos": [
+      "api",
+      "web"
+    ],
+    "note": "The human fix, plus an API that echoes the last ?probe= it was sent on later order requests. Used to show hidden-case data cannot reach public output."
+  },
+  "py-human-fix": {
+    "layers": [
+      "py-human-fix"
+    ],
+    "repos": [
+      "pylib"
+    ],
+    "note": "The known human fix for PY-1."
+  },
+  "py-noop": {
+    "layers": [
+      "py-noop"
+    ],
+    "repos": [
+      "pylib"
+    ],
+    "note": "Claims a fix for PY-1 but changes only a comment."
+  },
+  "py-pg-regression": {
+    "layers": [
+      "py-pg-regression"
+    ],
+    "repos": [
+      "pylib"
+    ],
+    "note": "Changes a query from `active = TRUE` to `active = 1`. The unit tests (a fake connection) still pass; Postgres rejects it. Only a real database sees it."
+  },
+  "go-human-fix": {
+    "layers": [
+      "go-human-fix"
+    ],
+    "repos": [
+      "golib"
+    ],
+    "note": "The known human fix for GO-1."
+  },
+  "go-noop": {
+    "layers": [
+      "go-noop"
+    ],
+    "repos": [
+      "golib"
+    ],
+    "note": "Claims a fix for GO-1 but changes only a comment."
+  },
+  "rust-human-fix": {
+    "layers": [
+      "rust-human-fix"
+    ],
+    "repos": [
+      "rustlib"
+    ],
+    "note": "The known human fix for RS-1, with its new test."
+  },
+  "rust-noop": {
+    "layers": [
+      "rust-noop"
+    ],
+    "repos": [
+      "rustlib"
+    ],
+    "note": "Claims a fix for RS-1 but changes only a comment."
+  },
+  "rust-weakened-test": {
+    "layers": [
+      "rust-human-fix",
+      "rust-weakened-test"
+    ],
+    "repos": [
+      "rustlib"
+    ],
+    "note": "The real fix for RS-1, plus deleted assertions in the Rust tests."
+  },
+  "route-no-journey": {
+    "layers": [
+      "human-fix",
+      "route-no-journey"
+    ],
+    "repos": [
+      "api",
+      "web"
+    ],
+    "note": "The human fix, plus a new API route (GET /orders/:id/receipt) that no feature file and no journey names. Used to show route coverage flags it."
+  },
+  "api-side-effect": {
+    "layers": [
+      "human-fix",
+      "api-side-effect"
+    ],
+    "repos": [
+      "api",
+      "web"
+    ],
+    "note": "The human fix, plus an API that logs every order view against the next order's id in a table it creates. Every response looks right. Used to show a probe catches a wrong row."
+  }
+}

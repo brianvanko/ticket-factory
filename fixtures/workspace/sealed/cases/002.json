@@ -1,0 +1,4 @@
+{
+  "name": "Discounts are applied to the order total",
+  "steps": [{ "target": "api", "path": "/orders/2", "expect": { "status": 200, "json": { "totalCents": 4500 } } }]
+}

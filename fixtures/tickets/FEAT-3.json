@@ -1,0 +1,9 @@
+{
+  "id": "FEAT-3",
+  "kind": "feature",
+  "title": "Order page shows the right total (written as a feature for the acceptance-case scenarios)",
+  "description": "Since the last orders-api release, the order detail page in orders-web shows the wrong total. Order 1 (Ada Lovelace: one Keyboard at $99.99 and two Cables at $15.00) shows \"Total $1.30\". It should show \"Total $129.99\". The orders list on the home page still shows the right amount, $129.99, for the same order.",
+  "labels": [
+    "factory"
+  ]
+}

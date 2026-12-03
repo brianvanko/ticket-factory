@@ -1,0 +1,18 @@
+{
+  "ticket": "GO-1",
+  "kind": "bug",
+  "summary": "discount.Apply subtracts the percentage as if it were cents.",
+  "rootCause": "discount/discount.go returns cents - percent instead of cents * (100 - percent) / 100.",
+  "repos": [
+    {
+      "name": "golib",
+      "task": "Make discount.Apply take the percentage off the price, in whole cents, rounded down. Add a unit test for a 10 percent discount.",
+      "criteria": [
+        "discount.Apply(12999, 10) returns 11699",
+        "discount.Apply(12999, 0) still returns 12999"
+      ]
+    }
+  ],
+  "targetLevel": "L1",
+  "doneMeans": "discount.Apply(12999, 10) returns 11699 and the unit tests pass."
+}
